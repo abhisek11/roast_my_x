@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roast My [X] - Get Humbled by AI</title>
+    <!-- 1. Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. Google Font (Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 3. Custom Styles */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom style for the dropzone highlight */
+        .drag-over {
+            border-color: #4f46e5; /* Indigo-500 */
+            background-color: #374151; /* Gray-700 */
+        }
+        /* Custom spinner */
+        .spinner {
+            border-top-color: #4f46e5;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center p-4">
+
+    <!-- Main App Card -->
+    <div class="w-full max-w-lg bg-gray-800 rounded-2xl shadow-2xl p-6 md:p-8">
+
+        <!-- Uploader View -->
+        <div id="uploader-view">
+            <div class="text-center">
+                <h1 class="text-3xl font-bold tracking-tight">Get Roasted by AI</h1>
+                <p class="text-gray-400 mt-2">Upload a screenshot. Get humbled.</p>
+            </div>
+
+            <!-- Mode Selector -->
+            <fieldset class="mt-6">
+                <legend class="text-sm font-semibold leading-6 text-white">Roast Mode:</legend>
+                <div class="mt-2 grid grid-cols-3 gap-3">
+                    <label for="mode-dating" class="mode-label relative flex cursor-pointer rounded-lg border bg-gray-700 p-3 text-center shadow-sm focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2 focus-within:ring-offset-gray-800 hover:bg-gray-600">
+                        <input type="radio" name="mode" id="mode-dating" value="dating" class="sr-only" checked>
+                        <span class="flex-1">
+                            <span class="block text-sm font-medium text-white">Dating Profile</span>
+                        </span>
+                    </label>
+                    <label for="mode-code" class="mode-label relative flex cursor-pointer rounded-lg border bg-gray-700 p-3 text-center shadow-sm focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2 focus-within:ring-offset-gray-800 hover:bg-gray-600">
+                        <input type="radio" name="mode" id="mode-code" value="code" class="sr-only">
+                        <span class="flex-1">
+                            <span class="block text-sm font-medium text-white">Code Snippet</span>
+                        </span>
+                    </label>
+                    <label for="mode-generic" class="mode-label relative flex cursor-pointer rounded-lg border bg-gray-700 p-3 text-center shadow-sm focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2 focus-within:ring-offset-gray-800 hover:bg-gray-600">
+                        <input type="radio" name="mode" id="mode-generic" value="generic" class="sr-only">
+                        <span class="flex-1">
+                            <span class="block text-sm font-medium text-white">Generic Pic</span>
+                        </span>
+                    </label>
+                </div>
+            </fieldset>
+
+            <!-- Dropzone -->
+            <div class="mt-6">
+                <label id="dropzone" for="image-upload" class="relative block w-full cursor-pointer rounded-lg border-2 border-dashed border-gray-600 bg-gray-700 p-8 text-center hover:border-gray-500 transition-colors">
+                    <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+                        <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                    <span id="dropzone-text" class="mt-2 block text-sm font-medium text-gray-300">
+                        Drag & drop your screenshot
+                        <br>or click to upload
+                    </span>
+                    <img id="image-preview" src="" alt="Image preview" class="hidden absolute inset-0 w-full h-full object-cover rounded-lg">
+                    <input type="file" id="image-upload" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept="image/png, image/jpeg, image/webp">
+                </label>
+            </div>
+
+            <!-- Submit Button -->
+            <button
+                id="roast-button"
+                type="button"
+                disabled
+                class="mt-6 w-full rounded-md bg-indigo-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
+                Roast Me
+            </button>
+        </div>
+
+        <!-- Loading View -->
+        <div id="loader-view" class="hidden text-center py-12">
+            <div role="status">
+                <div class="spinner h-12 w-12 animate-spin rounded-full border-4 border-solid border-gray-600 border-t-indigo-500 mx-auto"></div>
+                <h2 class="mt-4 text-xl font-semibold">Roaster is thinking...</h2>
+                <p class="text-gray-400">Preparing your insults.</p>
+            </div>
+        </div>
+
+        <!-- Error View -->
+        <div id="error-view" class="hidden text-center py-12">
+            <svg class="mx-auto h-12 w-12 text-red-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0-10.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.249-8.25-3.286zm0 13.036h.008v.008H12v-.008z" />
+            </svg>
+            <h2 class="mt-4 text-xl font-semibold text-red-400">Roast Failed</h2>
+            <p id="error-message" class="text-gray-400 mt-2">Something went wrong.</p>
+            <button id="reset-button-error" type="button" class="mt-6 rounded-md bg-indigo-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">
+                Try Again
+            </button>
+        </div>
+
+        <!-- Result View -->
+        <div id="result-view" class="hidden">
+            <div id="result-card" class="bg-gray-700 rounded-lg p-6">
+                <div class="flex justify-between items-center">
+                    <span id="persona-badge" class="inline-flex items-center rounded-full bg-indigo-100 px-3 py-0.5 text-sm font-medium text-indigo-800">...</span>
+                    <div>
+                        <span class="text-lg font-bold text-gray-300">Virality Score: </span>
+                        <span id="virality-score" class="text-2xl font-extrabold text-white">0/100</span>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <p id="roast-text" class="text-lg leading-relaxed text-white">...</p>
+                </div>
+
+                <div id="red-flags-container" class="mt-5">
+                    <h4 class="text-sm font-semibold text-red-400">RED FLAGS:</h4>
+                    <ul id="red-flags-list" class="mt-2 list-disc list-inside space-y-1 text-red-300">
+                        <!-- Flags will be injected by JS -->
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-6 grid grid-cols-2 gap-3">
+                <button
+                    id="download-button"
+                    type="button"
+                    class="w-full rounded-md bg-green-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-green-500 transition-all">
+                    Download Share Card
+                </button>
+                <button
+                    id="reset-button-success"
+                    type="button"
+                    class="w-full rounded-md bg-gray-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-gray-500 transition-all">
+                    Roast Another
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Canvas for generating the shareable image -->
+    <canvas id="share-canvas" width="1080" height="1080" class="hidden"></canvas>
+
+    <!-- 4. Main JavaScript Logic -->
+    <script>
+        // --- CONFIG ---
+        // !!! IMPORTANT: Change this to your deployed backend URL
+        const API_BASE_URL = "http://localhost:8000"; 
+        
+        // --- GLOBAL STATE ---
+        let uploadedFile = null;
+        let originalImageSrc = null; // To store the original image for the canvas
+        let roastData = {}; // To store the API response
+
+        // --- DOM ELEMENTS ---
+        const uploaderView = document.getElementById('uploader-view');
+        const loaderView = document.getElementById('loader-view');
+        const errorView = document.getElementById('error-view');
+        const resultView = document.getElementById('result-view');
+        
+        const dropzone = document.getElementById('dropzone');
+        const dropzoneText = document.getElementById('dropzone-text');
+        const imageUpload = document.getElementById('image-upload');
+        const imagePreview = document.getElementById('image-preview');
+        
+        const roastButton = document.getElementById('roast-button');
+        const downloadButton = document.getElementById('download-button');
+        const resetButtons = [document.getElementById('reset-button-error'), document.getElementById('reset-button-success')];
+        
+        const errorMessage = document.getElementById('error-message');
+        const radioLabels = document.querySelectorAll('.mode-label');
+
+        // --- EVENT LISTENERS ---
+        
+        // Drag and Drop Listeners
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('drag-over');
+        });
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('drag-over');
+        });
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                imageUpload.files = e.dataTransfer.files;
+                handleFile(file);
+            }
+        });
+
+        // File Input Listener
+        imageUpload.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        // Mode Selector Listener
+        radioLabels.forEach(label => {
+            label.addEventListener('click', () => {
+                radioLabels.forEach(l => l.classList.remove('ring-2', 'ring-indigo-500', 'border-transparent'));
+                label.classList.add('ring-2', 'ring-indigo-500', 'border-transparent');
+            });
+        });
+        // Set initial checked state
+        document.querySelector('.mode-label input:checked').parentElement.classList.add('ring-2', 'ring-indigo-500', 'border-transparent');
+
+
+        // Button Listeners
+        roastButton.addEventListener('click', submitRoast);
+        resetButtons.forEach(btn => btn.addEventListener('click', resetUI));
+        downloadButton.addEventListener('click', downloadShareCard);
+
+        // --- CORE FUNCTIONS ---
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                // Use our new showError function to display this to the user
+                showError("That's not an image. Try a PNG or JPG.");
+                // Reset the file input in case they try to submit again
+                imageUpload.value = null;
+                return;
+            }
+            
+            uploadedFile = file;
+            const reader = new FileReader();
+            
+            reader.onload = (e) => {
+                originalImageSrc = e.target.result; // Save for canvas
+                imagePreview.src = e.target.result;
+                imagePreview.classList.remove('hidden');
+                dropzoneText.classList.add('hidden');
+                roastButton.disabled = false;
+            };
+            
+            reader.readAsDataURL(file);
+        }
+
+        async function submitRoast() {
+            if (!uploadedFile) return;
+
+            // 1. Get selected mode
+            const selectedMode = document.querySelector('input[name="mode"]:checked').value;
+
+            // 2. Prepare Form Data
+            const formData = new FormData();
+            formData.append('file', uploadedFile);
+
+            // 3. Update UI to Loading State
+            uploaderView.classList.add('hidden');
+            resultView.classList.add('hidden');
+            errorView.classList.add('hidden');
+            loaderView.classList.remove('hidden');
+            
+            try {
+                // 4. Make API Call
+                const response = await fetch(`${API_BASE_URL}/roast/${selectedMode}`, {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    // Handle HTTP errors
+                    throw new Error(data.detail || `HTTP error! status: ${response.status}`);
+                }
+
+                // 5. Success: Display Results
+                roastData = data; // Save data for download
+                displayResult(data);
+
+            } catch (err) {
+                // 6. Failure: Show Error
+                console.error("Roast failed:", err);
+                
+                // --- MODIFICATION START ---
+                // Provide a more helpful error message for the user
+                if (err instanceof TypeError && err.message === 'Failed to fetch') {
+                    showError(`Connection Failed. Is your Python backend server running at ${API_BASE_URL}? This error is common if the server is off or if you're on HTTPS and the server is on HTTP (mixed content).`);
+                } else {
+                    showError(err.message);
+                }
+                // --- MODIFICATION END ---
+            }
+        }
+
+        function displayResult(data) {
+            // Populate the result card
+            document.getElementById('persona-badge').textContent = data.character_persona || 'AI Roaster';
+            document.getElementById('virality-score').textContent = `${data.virality_score || 0}/100`;
+            document.getElementById('roast-text').textContent = data.roast || '...they were speechless.';
+            
+            const flagsList = document.getElementById('red-flags-list');
+            const flagsContainer = document.getElementById('red-flags-container');
+            flagsList.innerHTML = ''; // Clear old flags
+            
+            if (data.red_flags && data.red_flags.length > 0) {
+                data.red_flags.forEach(flag => {
+                    const li = document.createElement('li');
+                    li.textContent = flag;
+                    flagsList.appendChild(li);
+                });
+                flagsContainer.classList.remove('hidden');
+            } else {
+                flagsContainer.classList.add('hidden');
+            }
+
+            // Show the result view
+            loaderView.classList.add('hidden');
+            resultView.classList.remove('hidden');
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            loaderView.classList.add('hidden');
+            uploaderView.classList.add('hidden'); // Hide uploader on error
+            resultView.classList.add('hidden'); // Hide result on error
+            errorView.classList.remove('hidden');
+        }
+
+        function resetUI() {
+            // Reset state
+            uploadedFile = null;
+            originalImageSrc = null;
+            roastData = {};
+
+            // Reset file input
+            imageUpload.value = null;
+            
+            // Reset preview
+            imagePreview.src = '';
+            imagePreview.classList.add('hidden');
+            dropzoneText.classList.remove('hidden');
+
+            // Disable roast button
+            roastButton.disabled = true;
+
+            // Show uploader
+            uploaderView.classList.remove('hidden');
+            loaderView.classList.add('hidden');
+            errorView.classList.add('hidden');
+            resultView.classList.add('hidden');
+        }
+
+        // --- VIRAL SHARE CARD GENERATOR (CLIENT-SIDE) ---
+
+        function downloadShareCard() {
+            const canvas = document.getElementById('share-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            const W = canvas.width;
+            const H = canvas.height;
+            const PADDING = 60;
+
+            // 1. Draw Background
+            ctx.fillStyle = '#1f2937'; // gray-800
+            ctx.fillRect(0, 0, W, H);
+
+            // 2. Draw Title
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 72px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText('I GOT ROASTED', W / 2, PADDING + 60);
+
+            // 3. Draw Original Image
+            const img = new Image();
+            img.onload = () => {
+                // Draw a portion of the image, centered
+                const imgH = 400;
+                const imgY = 180;
+                const scale = imgH / img.height;
+                const imgW = img.width * scale;
+                const imgX = (W - imgW) / 2;
+                ctx.drawImage(img, imgX, imgY, imgW, imgH);
+                
+                // Draw Score
+                ctx.fillStyle = '#9ca3af'; // gray-400
+                ctx.font = '600 48px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('VIRALITY SCORE', W / 2, imgY + imgH + 80);
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 120px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${roastData.virality_score || 0}/100`, W / 2, imgY + imgH + 200);
+
+                // 4. Draw Roast Text (with wrapping)
+                ctx.fillStyle = 'white';
+                ctx.font = '40px Inter';
+                ctx.textAlign = 'center';
+                wrapText(ctx, `"${roastData.roast}"`, W / 2, H - 250, W - (PADDING * 2), 50);
+
+                // 5. Draw Watermark
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.font = '30px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('Roasted by RoastMyX.com', W / 2, H - PADDING);
+
+                // 6. Trigger Download
+                const link = document.createElement('a');
+                link.download = `my-roast-${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            };
+            // Set crossOrigin to anonymous if you were loading from a remote URL
+            // img.crossOrigin = "anonymous"; 
+            img.src = originalImageSrc; // Load the original uploaded image
+        }
+
+        /**
+         * Helper function to draw wrapped text on a canvas.
+         */
+        function wrapText(context, text, x, y, maxWidth, lineHeight) {
+            const words = text.split(' ');
+            let line = '';
+            
+            for (let n = 0; n < words.length; n++) {
+                const testLine = line + words[n] + ' ';
+                const metrics = context.measureText(testLine);
+                const testWidth = metrics.width;
+                if (testWidth > maxWidth && n > 0) {
+                    context.fillText(line, x, y);
+                    line = words[n] + ' ';
+                    y += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            context.fillText(line, x, y);
+        }
+
+    </script>
+</body>
+</html>

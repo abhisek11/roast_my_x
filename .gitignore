@@ -1,0 +1,25 @@
+# Virtual environments
+venv/
+env/
+
+# Byte-code files
+*.pyc
+__pycache__/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Editor/IDE specific files
+.vscode/
+.venv/
+.idea/
+.DS_Store
+
+# Log files
+*.log
+
+# Sensitive files (example)
+.env
+config.ini
